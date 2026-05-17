@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morton First Name Ranker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blush: #fff0f5;
+    --blush-deep: #ffe0ec;
+    --rose: #f4a5c0;
+    --rose-deep: #d4799e;
+    --lavender: #e8d5f5;
+    --lavender-deep: #c9a8e0;
+    --periwinkle: #b8c4f0;
+    --sky: #c5e8f7;
+    --sky-deep: #8ac4e0;
+    --mint: #c8f0dc;
+    --mint-deep: #7ad4a8;
+    --cream: #fffcf5;
+    --peach: #ffe5cc;
+    --peach-deep: #f0b888;
+    --whisker: #5a4a42;
+    --whisker-deep: #3a2e28;
+    --nose-pink: #f5a0a0;
+    --fur-light: #f5e8dc;
+    --fur-mid: #e0c8b0;
+    --fur-dark: #a08870;
+    --paw: #f0d0c0;
+    --shadow: rgba(90, 74, 66, 0.15);
+    --shadow-deep: rgba(90, 74, 66, 0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100vh; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    color: var(--whisker-deep);
+    background:
+      radial-gradient(circle at 20% 30%, rgba(232, 213, 245, 0.4), transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(197, 232, 247, 0.4), transparent 50%),
+      radial-gradient(circle at 50% 80%, rgba(255, 224, 236, 0.4), transparent 50%),
+      linear-gradient(180deg, var(--blush) 0%, #fff5f0 50%, var(--cream) 100%);
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  /* Floating paw prints */
+  .paw {
+    position: fixed;
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.25;
+    animation: paw-drift linear infinite;
+  }
+  .paw svg { width: 100%; height: 100%; }
+  .paw.p1 { left: 5%;  animation-duration: 20s; animation-delay: 0s; }
+  .paw.p2 { left: 18%; animation-duration: 26s; animation-delay: -8s; }
+  .paw.p3 { left: 35%; animation-duration: 22s; animation-delay: -4s; }
+  .paw.p4 { left: 52%; animation-duration: 28s; animation-delay: -12s; }
+  .paw.p5 { left: 70%; animation-duration: 24s; animation-delay: -6s; }
+  .paw.p6 { left: 88%; animation-duration: 21s; animation-delay: -16s; }
+
+  @keyframes paw-drift {
+    0%   { transform: translateY(-30px) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.25; }
+    90%  { opacity: 0.25; }
+    100% { transform: translateY(110vh) rotate(40deg); opacity: 0; }
+  }
+
+  .app {
+    position: relative;
+    z-index: 5;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* Masthead */
+  .masthead {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .kitten-logo {
+    width: 90px;
+    height: 80px;
+    margin: 0 auto 12px;
+  }
+
+  .masthead h1 {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 36px;
+    color: var(--whisker-deep);
+    line-height: 1.1;
+  }
+
+  .masthead h1 .accent {
+    color: var(--rose-deep);
+  }
+
+  .tagline {
+    font-size: 15px;
+    color: var(--whisker);
+    margin-top: 8px;
+    font-weight: 600;
+  }
+
+  /* Stats */
+  .stats {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--whisker);
+  }
+
+  .stat { display: flex; align-items: baseline; gap: 6px; }
+  .stat .num {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--rose-deep);
+  }
+
+  .stat-dot {
+    width: 6px; height: 6px;
+    background: var(--rose);
+    border-radius: 50%;
+  }
+
+  /* Matchup area */
+  .arena {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 28px;
+  }
+
+  .arena-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  /* Kitten card */
+  .kitten-card {
+    background: var(--cream);
+    border: 3px solid var(--whisker-deep);
+    border-radius: 24px;
+    padding: 28px 20px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 5px 0 var(--whisker-deep);
+    position: relative;
+    overflow: hidden;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .kitten-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 15% 25%, var(--rose) 2px, transparent 3px),
+      radial-gradient(circle at 85% 20%, var(--lavender) 2px, transparent 3px),
+      radial-gradient(circle at 30% 80%, var(--sky) 2px, transparent 3px),
+      radial-gradient(circle at 70% 75%, var(--mint) 2px, transparent 3px),
+      radial-gradient(circle at 50% 10%, var(--peach) 2px, transparent 3px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .kitten-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 11px 0 var(--whisker-deep);
+  }
+
+  .kitten-card:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--whisker-deep);
+  }
+
+  .kitten-card.left { background: linear-gradient(135deg, var(--cream), var(--blush)); }
+  .kitten-card.right { background: linear-gradient(135deg, var(--cream), var(--lavender)); }
+
+  /* Kitten face on each card */
+  .kitten-face {
+    width: 60px;
+    height: 50px;
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .kitten-card .name-display {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 26px;
+    color: var(--whisker-deep);
+    position: relative;
+    z-index: 1;
+    line-height: 1.2;
+  }
+
+  .kitten-card .surname {
+    font-family: 'Quicksand', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--whisker);
+    margin-top: 6px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .pick-hint {
+    margin-top: 14px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--rose);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    position: relative;
+    z-index: 1;
+  }
+
+  .kitten-card:hover .pick-hint { opacity: 1; }
+
+  /* VS divider */
+  .vs-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    min-height: 200px;
+  }
+
+  .vs-badge {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--cream);
+    background: var(--rose-deep);
+    border: 3px solid var(--whisker-deep);
+    border-radius: 50%;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 0 var(--whisker-deep);
+  }
+
+  /* Eliminate button */
+  .btn-eliminate {
+    font-family: 'Nunito', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--rose-deep);
+    border: 2px dashed var(--rose);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+    align-self: center;
+  }
+
+  .btn-eliminate:hover {
+    background: var(--rose-deep);
+    color: var(--cream);
+    border-style: solid;
+  }
+
+  /* Buttons */
+  .action-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .btn {
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 12px 24px;
+    border: 3px solid var(--whisker-deep);
+    background: var(--cream);
+    color: var(--whisker-deep);
+    cursor: pointer;
+    border-radius: 999px;
+    transition: all 0.15s ease;
+    box-shadow: 0 4px 0 var(--whisker-deep);
+  }
+
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--whisker-deep); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--whisker-deep); }
+
+  .btn.primary { background: var(--rose); color: var(--cream); }
+  .btn.cool { background: var(--sky); color: var(--whisker-deep); }
+  .btn.mint { background: var(--mint); color: var(--whisker-deep); }
+  .btn.danger {
+    background: var(--cream);
+    color: var(--rose-deep);
+    border-color: var(--rose-deep);
+    box-shadow: 0 4px 0 var(--rose-deep);
+  }
+  .btn.ghost { background: transparent; box-shadow: 0 2px 0 var(--whisker-deep); }
+
+  /* Rankings view */
+  .rankings-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .rankings-header h2 {
+    font-weight: 800;
+    font-size: 32px;
+    color: var(--whisker-deep);
+  }
+
+  .rankings-header .sub {
+    color: var(--whisker);
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  .ranking-card {
+    background: var(--cream);
+    border: 3px solid var(--whisker-deep);
+    border-radius: 20px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 0 var(--whisker-deep);
+  }
+
+  .ranking-list { list-style: none; }
+
+  .rank-item {
+    display: grid;
+    grid-template-columns: 48px 48px 1fr auto auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 8px;
+    border-bottom: 2px dotted var(--blush-deep);
+    transition: background 0.15s ease;
+  }
+  .rank-item:last-child { border-bottom: none; }
+  .rank-item:hover { background: var(--blush); border-radius: 12px; }
+
+  .rank-item.gold { background: linear-gradient(90deg, rgba(255, 229, 204, 0.6), transparent 60%); border-radius: 12px; }
+
+  .rank-item .pos {
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--rose-deep);
+    text-align: right;
+  }
+
+  .rank-item.gold .pos { color: var(--peach-deep); font-size: 26px; }
+
+  .rank-item .mini-kitten {
+    width: 36px;
+    height: 30px;
+  }
+
+  .rank-item .name-cell {
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--whisker-deep);
+  }
+
+  .rank-item .name-cell .surname-sm {
+    font-family: 'Quicksand', sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--whisker);
+    margin-left: 6px;
+    font-weight: 700;
+  }
+
+  .rank-item .rating-cell {
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--rose-deep);
+    text-align: right;
+    min-width: 50px;
+  }
+
+  .rank-item .record {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--whisker);
+    text-align: right;
+    min-width: 70px;
+  }
+
+  /* Eliminated section */
+  .elim-section {
+    margin-top: 20px;
+  }
+
+  .section-heading {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--whisker);
+    padding-bottom: 8px;
+    border-bottom: 2px dotted var(--blush-deep);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .elim-list { list-style: none; }
+  .elim-list li {
+    font-size: 16px;
+    color: var(--whisker);
+    padding: 4px 8px;
+    text-decoration: line-through;
+    text-decoration-color: var(--rose);
+    opacity: 0.6;
+  }
+
+  /* Empty state */
+  .empty-msg {
+    text-align: center;
+    padding: 40px 20px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--whisker);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--whisker-deep);
+    color: var(--cream);
+    padding: 14px 24px;
+    font-weight: 700;
+    font-size: 14px;
+    border-radius: 999px;
+    border: 3px solid var(--whisker-deep);
+    box-shadow: 0 6px 0 var(--whisker);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(58, 46, 40, 0.5);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-bg.show { display: flex; }
+
+  .modal {
+    background: var(--cream);
+    border: 3px solid var(--whisker-deep);
+    border-radius: 20px;
+    padding: 28px 32px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 8px 0 var(--whisker-deep);
+  }
+
+  .modal h3 { font-weight: 800; font-size: 22px; color: var(--rose-deep); margin-bottom: 10px; }
+  .modal p { font-size: 14px; color: var(--whisker); margin-bottom: 20px; font-weight: 500; }
+  .modal-actions { display: flex; gap: 12px; justify-content: center; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .app { padding: 24px 14px 50px; }
+    .masthead h1 { font-size: 28px; }
+    .arena { grid-template-columns: 1fr; gap: 12px; }
+    .vs-divider { min-height: auto; padding: 8px 0; }
+    .kitten-card { min-height: auto; padding: 22px 16px 20px; }
+    .kitten-card .name-display { font-size: 22px; }
+    .rank-item { grid-template-columns: 36px 1fr auto; gap: 10px; }
+    .rank-item .mini-kitten, .rank-item .record { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating paw prints -->
+<div class="paw p1"><svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><ellipse cx="10" cy="13" rx="6" ry="5" fill="#d4799e"/><circle cx="5" cy="6" r="2.5" fill="#d4799e"/><circle cx="10" cy="4" r="2.5" fill="#d4799e"/><circle cx="15" cy="6" r="2.5" fill="#d4799e"/></svg></div>
+<div class="paw p2"><svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><ellipse cx="10" cy="13" rx="6" ry="5" fill="#c9a8e0"/><circle cx="5" cy="6" r="2.5" fill="#c9a8e0"/><circle cx="10" cy="4" r="2.5" fill="#c9a8e0"/><circle cx="15" cy="6" r="2.5" fill="#c9a8e0"/></svg></div>
+<div class="paw p3"><svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><ellipse cx="10" cy="13" rx="6" ry="5" fill="#8ac4e0"/><circle cx="5" cy="6" r="2.5" fill="#8ac4e0"/><circle cx="10" cy="4" r="2.5" fill="#8ac4e0"/><circle cx="15" cy="6" r="2.5" fill="#8ac4e0"/></svg></div>
+<div class="paw p4"><svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><ellipse cx="10" cy="13" rx="6" ry="5" fill="#d4799e"/><circle cx="5" cy="6" r="2.5" fill="#d4799e"/><circle cx="10" cy="4" r="2.5" fill="#d4799e"/><circle cx="15" cy="6" r="2.5" fill="#d4799e"/></svg></div>
+<div class="paw p5"><svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><ellipse cx="10" cy="13" rx="6" ry="5" fill="#7ad4a8"/><circle cx="5" cy="6" r="2.5" fill="#7ad4a8"/><circle cx="10" cy="4" r="2.5" fill="#7ad4a8"/><circle cx="15" cy="6" r="2.5" fill="#7ad4a8"/></svg></div>
+<div class="paw p6"><svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><ellipse cx="10" cy="13" rx="6" ry="5" fill="#f0b888"/><circle cx="5" cy="6" r="2.5" fill="#f0b888"/><circle cx="10" cy="4" r="2.5" fill="#f0b888"/><circle cx="15" cy="6" r="2.5" fill="#f0b888"/></svg></div>
+
+<div class="app"><div id="screen"></div></div>
+<div id="toast" class="toast"></div>
+
+<div id="modal" class="modal-bg">
+  <div class="modal">
+    <h3 id="modal-title">Start fresh?</h3>
+    <p id="modal-text">All rankings will be lost.</p>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn danger" id="modal-confirm">Yes, reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const NAMES = ["Beatrix","Elizabeth","Emily","Sophie","Grace","Imogen","Lucy","Meredith"];
+const SURNAME = "Morton";
+const STORAGE_KEY = "morton_first_elo_v5";
+const K_FACTOR = 32;
+const INITIAL_RATING = 1200;
+
+let state = {
+  ratings: {}, wins: {}, losses: {}, skips: {}, shown: {},
+  pairsSeen: {}, eliminated: {}, totalMatches: 0, currentPair: null
+};
+let view = 'match';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      state = { ...state, ...p };
+      if (!state.ratings) state.ratings = {};
+      if (!state.wins) state.wins = {};
+      if (!state.losses) state.losses = {};
+      if (!state.skips) state.skips = {};
+      if (!state.shown) state.shown = {};
+      if (!state.pairsSeen) state.pairsSeen = {};
+      if (!state.eliminated) state.eliminated = {};
+      if (typeof state.totalMatches !== 'number') state.totalMatches = 0;
+      state.currentPair = null;
+    }
+  } catch (e) {}
+}
+
+function saveState() {
+  try {
+    const s = { ...state }; delete s.currentPair;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  } catch (e) {}
+}
+
+function getRating(id) {
+  return state.ratings[id] !== undefined ? state.ratings[id] : INITIAL_RATING;
+}
+
+function pairKey(a, b) { return [a, b].sort().join('::'); }
+
+function getActive() { return NAMES.filter(n => !state.eliminated[n]); }
+
+function pickNextPair() {
+  const active = getActive();
+  if (active.length < 2) return null;
+
+  // Phase 1: unseen pairs
+  const sorted = [...active].sort((a, b) => (state.shown[a] || 0) - (state.shown[b] || 0) || Math.random() - 0.5);
+  for (const anchor of sorted) {
+    const cands = active.filter(c => c !== anchor && !state.pairsSeen[pairKey(anchor, c)]);
+    if (cands.length > 0) {
+      cands.sort((a, b) => (state.shown[a] || 0) - (state.shown[b] || 0) || Math.random() - 0.5);
+      const minS = state.shown[cands[0]] || 0;
+      const tier = cands.filter(c => (state.shown[c] || 0) === minS);
+      const partner = tier[Math.floor(Math.random() * tier.length)];
+      return Math.random() < 0.5 ? [anchor, partner] : [partner, anchor];
+    }
+  }
+
+  // Phase 2: ELO-style similar ratings
+  const shuffled = [...active].sort(() => Math.random() - 0.5);
+  for (const a of shuffled) {
+    const ra = getRating(a);
+    const others = active.filter(c => c !== a).map(c => ({ n: c, d: Math.abs(getRating(c) - ra) })).sort((x, y) => x.d - y.d);
+    if (others.length) {
+      const pool = others.slice(0, 3);
+      const chosen = pool[Math.floor(Math.random() * pool.length)].n;
+      return Math.random() < 0.5 ? [a, chosen] : [chosen, a];
+    }
+  }
+  return null;
+}
+
+function ensureCurrentPair() {
+  if (!state.currentPair) state.currentPair = pickNextPair();
+}
+
+function expectedScore(rA, rB) { return 1 / (1 + Math.pow(10, (rB - rA) / 400)); }
+
+function pick(idx) {
+  const [a, b] = state.currentPair;
+  const winner = idx === 0 ? a : b;
+  const loser = idx === 0 ? b : a;
+  const rW = getRating(winner), rL = getRating(loser);
+  const eW = expectedScore(rW, rL);
+  state.ratings[winner] = Math.round((rW + K_FACTOR * (1 - eW)) * 100) / 100;
+  state.ratings[loser] = Math.round((rL + K_FACTOR * (0 - (1 - eW))) * 100) / 100;
+  state.wins[winner] = (state.wins[winner] || 0) + 1;
+  state.losses[loser] = (state.losses[loser] || 0) + 1;
+  state.shown[a] = (state.shown[a] || 0) + 1;
+  state.shown[b] = (state.shown[b] || 0) + 1;
+  state.pairsSeen[pairKey(a, b)] = true;
+  state.totalMatches++;
+  state.currentPair = pickNextPair();
+  saveState(); render();
+}
+
+function skip() {
+  const [a, b] = state.currentPair;
+  state.skips[a] = (state.skips[a] || 0) + 1;
+  state.skips[b] = (state.skips[b] || 0) + 1;
+  state.shown[a] = (state.shown[a] || 0) + 1;
+  state.shown[b] = (state.shown[b] || 0) + 1;
+  state.pairsSeen[pairKey(a, b)] = true;
+  state.totalMatches++;
+  state.currentPair = pickNextPair();
+  saveState(); render();
+}
+
+function eliminate(idx) {
+  const name = state.currentPair[idx];
+  state.eliminated[name] = true;
+  delete state.ratings[name];
+  state.currentPair = pickNextPair();
+  saveState(); render();
+}
+
+function showRankings() { view = 'rankings'; render(); }
+function returnToRanking() { view = 'match'; ensureCurrentPair(); render(); }
+
+function resetAll() {
+  state = { ratings: {}, wins: {}, losses: {}, skips: {}, shown: {}, pairsSeen: {}, eliminated: {}, totalMatches: 0, currentPair: null };
+  saveState(); ensureCurrentPair(); view = 'match'; render();
+}
+
+function openResetModal() {
+  document.getElementById('modal-title').textContent = 'Start fresh?';
+  document.getElementById('modal-text').textContent = 'All rankings will be lost.';
+  const btn = document.getElementById('modal-confirm');
+  btn.textContent = 'Yes, reset';
+  btn.onclick = () => { closeModal(); resetAll(); };
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+// SVG assets
+function kittenFaceSvg(earColor, noseColor) {
+  return `<svg viewBox="0 0 60 50" xmlns="http://www.w3.org/2000/svg">
+    <!-- Ears -->
+    <polygon points="8,20 2,2 20,14" fill="${earColor}" stroke="#3a2e28" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="52,20 58,2 40,14" fill="${earColor}" stroke="#3a2e28" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Inner ears -->
+    <polygon points="10,18 6,6 18,14" fill="${noseColor}" opacity="0.5"/>
+    <polygon points="50,18 54,6 42,14" fill="${noseColor}" opacity="0.5"/>
+    <!-- Head -->
+    <ellipse cx="30" cy="30" rx="24" ry="20" fill="#f5e8dc" stroke="#3a2e28" stroke-width="2.5"/>
+    <!-- Eyes -->
+    <ellipse cx="20" cy="26" rx="4" ry="4.5" fill="#3a2e28"/>
+    <ellipse cx="40" cy="26" rx="4" ry="4.5" fill="#3a2e28"/>
+    <circle cx="21.5" cy="24.5" r="1.5" fill="white"/>
+    <circle cx="41.5" cy="24.5" r="1.5" fill="white"/>
+    <!-- Nose -->
+    <ellipse cx="30" cy="33" rx="3" ry="2" fill="${noseColor}"/>
+    <!-- Mouth -->
+    <path d="M 27 35 Q 30 38 33 35" fill="none" stroke="#3a2e28" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Whiskers -->
+    <line x1="6" y1="30" x2="18" y2="32" stroke="#a08870" stroke-width="1" stroke-linecap="round"/>
+    <line x1="6" y1="34" x2="18" y2="34" stroke="#a08870" stroke-width="1" stroke-linecap="round"/>
+    <line x1="42" y1="32" x2="54" y2="30" stroke="#a08870" stroke-width="1" stroke-linecap="round"/>
+    <line x1="42" y1="34" x2="54" y2="34" stroke="#a08870" stroke-width="1" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function miniKittenSvg() {
+  return `<svg viewBox="0 0 36 30" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="5,12 1,1 12,8" fill="#f4a5c0" stroke="#3a2e28" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="31,12 35,1 24,8" fill="#f4a5c0" stroke="#3a2e28" stroke-width="1.5" stroke-linejoin="round"/>
+    <ellipse cx="18" cy="18" rx="15" ry="12" fill="#f5e8dc" stroke="#3a2e28" stroke-width="1.5"/>
+    <ellipse cx="12" cy="16" rx="2.5" ry="3" fill="#3a2e28"/>
+    <ellipse cx="24" cy="16" rx="2.5" ry="3" fill="#3a2e28"/>
+    <circle cx="13" cy="15" r="1" fill="white"/>
+    <circle cx="25" cy="15" r="1" fill="white"/>
+    <ellipse cx="18" cy="20" rx="2" ry="1.5" fill="#f5a0a0"/>
+  </svg>`;
+}
+
+function pawSvg() {
+  return `<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><ellipse cx="10" cy="13" rx="6" ry="5" fill="#f0d0c0"/><circle cx="5" cy="6" r="2.5" fill="#f0d0c0"/><circle cx="10" cy="4" r="2.5" fill="#f0d0c0"/><circle cx="15" cy="6" r="2.5" fill="#f0d0c0"/></svg>`;
+}
+
+// Export
+function exportToClipboard() {
+  const active = getActive();
+  const seen = active.filter(n => (state.shown[n] || 0) > 0).sort((a, b) => getRating(b) - getRating(a));
+  const unseen = active.filter(n => (state.shown[n] || 0) === 0).sort();
+  const elim = NAMES.filter(n => state.eliminated[n]).sort();
+
+  const headers = ['Rank', 'Name', 'Full Name', 'Rating', 'Wins', 'Losses', 'Skips', 'Times Shown'];
+  const rows = [headers.join('\t')];
+  let rank = 1;
+  for (const n of seen) {
+    rows.push([rank, n, `${n} Morton`, getRating(n).toFixed(2), state.wins[n]||0, state.losses[n]||0, state.skips[n]||0, state.shown[n]||0].join('\t'));
+    rank++;
+  }
+  for (const n of unseen) {
+    rows.push(['—', n, `${n} Morton`, getRating(n).toFixed(2), 0, 0, 0, 0].join('\t'));
+  }
+  for (const n of elim) {
+    rows.push(['eliminated', n, `${n} Morton`, '', '', '', '', ''].join('\t'));
+  }
+
+  navigator.clipboard.writeText(rows.join('\n')).then(() => showToast('🐾 Copied!')).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = rows.join('\n');
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); showToast('🐾 Copied!');
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Render
+function render() {
+  const screen = document.getElementById('screen');
+  if (view === 'match') renderMatch(screen);
+  else renderRankings(screen);
+}
+
+function renderMatch(screen) {
+  if (!state.currentPair) {
+    const elimCount = Object.keys(state.eliminated).length;
+    screen.innerHTML = `
+      <header class="masthead fade-in">
+        <div class="kitten-logo">${kittenFaceSvg('#f4a5c0', '#f5a0a0')}</div>
+        <h1>Morton <span class="accent">Name Ranker</span></h1>
+      </header>
+      <div class="empty-msg fade-in">
+        🐱 Not enough names left to compare!<br>
+        ${elimCount} eliminated. View rankings or reset.
+      </div>
+      <div class="action-row fade-in">
+        <button class="btn primary" onclick="showRankings()">View rankings</button>
+        <button class="btn danger" onclick="openResetModal()">Reset</button>
+      </div>`;
+    return;
+  }
+
+  const [a, b] = state.currentPair;
+  const active = getActive();
+  const elimCount = Object.keys(state.eliminated).length;
+  const seenCount = active.filter(n => (state.shown[n] || 0) > 0).length;
+
+  screen.innerHTML = `
+    <header class="masthead fade-in">
+      <div class="kitten-logo">${kittenFaceSvg('#f4a5c0', '#f5a0a0')}</div>
+      <h1>Morton <span class="accent">Name Ranker</span></h1>
+      <p class="tagline">Which kitten do you prefer?</p>
+    </header>
+
+    <div class="stats fade-in">
+      <div class="stat"><span class="num">${state.totalMatches}</span><span>comparisons</span></div>
+      <div class="stat-dot"></div>
+      <div class="stat"><span class="num">${seenCount}</span><span>of ${active.length} seen</span></div>
+      ${elimCount > 0 ? `<div class="stat-dot"></div><div class="stat"><span class="num">${elimCount}</span><span>eliminated</span></div>` : ''}
+    </div>
+
+    <div class="arena fade-in">
+      <div class="arena-col">
+        <div class="kitten-card left" onclick="pick(0)">
+          <div class="kitten-face">${kittenFaceSvg('#f4a5c0', '#f5a0a0')}</div>
+          <div class="name-display">${a}</div>
+          <div class="surname">${SURNAME}</div>
+          <div class="pick-hint">🐾 Pick me!</div>
+        </div>
+        <button class="btn-eliminate" onclick="eliminate(0)">✕ Eliminate</button>
+      </div>
+
+      <div class="vs-divider">
+        <div class="vs-badge">vs</div>
+      </div>
+
+      <div class="arena-col">
+        <div class="kitten-card right" onclick="pick(1)">
+          <div class="kitten-face">${kittenFaceSvg('#c9a8e0', '#e8d5f5')}</div>
+          <div class="name-display">${b}</div>
+          <div class="surname">${SURNAME}</div>
+          <div class="pick-hint">🐾 Pick me!</div>
+        </div>
+        <button class="btn-eliminate" onclick="eliminate(1)">✕ Eliminate</button>
+      </div>
+    </div>
+
+    <div class="action-row fade-in">
+      <button class="btn ghost" onclick="skip()">↷ Skip</button>
+      <button class="btn primary" onclick="showRankings()">View rankings</button>
+    </div>
+
+    <div style="text-align:center; margin-top: 32px;">
+      <button class="btn danger" onclick="openResetModal()" style="font-size:10px; padding: 8px 16px;">Reset all</button>
+    </div>`;
+}
+
+function renderRankings(screen) {
+  const active = getActive();
+  const seen = active.filter(n => (state.shown[n] || 0) > 0).sort((a, b) => getRating(b) - getRating(a));
+  const unseen = active.filter(n => (state.shown[n] || 0) === 0).sort();
+  const elim = NAMES.filter(n => state.eliminated[n]).sort();
+
+  const listHtml = seen.length === 0
+    ? '<div class="empty-msg">No names ranked yet. Go compare some kittens!</div>'
+    : `<ol class="ranking-list">${seen.map((n, i) => `
+        <li class="rank-item ${i === 0 ? 'gold' : ''}">
+          <div class="pos">${i + 1}</div>
+          <div class="mini-kitten">${miniKittenSvg()}</div>
+          <div class="name-cell">${n}<span class="surname-sm">${SURNAME}</span></div>
+          <div class="rating-cell">${getRating(n).toFixed(0)}</div>
+          <div class="record">${state.wins[n]||0}W · ${state.losses[n]||0}L</div>
+        </li>`).join('')}</ol>`;
+
+  let extraHtml = '';
+  if (unseen.length > 0) {
+    extraHtml += `<div class="elim-section"><div class="section-heading"><span>Not yet compared</span><span>${unseen.length}</span></div>
+      <ul class="elim-list">${unseen.map(n => `<li style="text-decoration:none;opacity:1;">${n} Morton</li>`).join('')}</ul></div>`;
+  }
+  if (elim.length > 0) {
+    extraHtml += `<div class="elim-section"><div class="section-heading"><span>Eliminated</span><span>${elim.length}</span></div>
+      <ul class="elim-list">${elim.map(n => `<li>${n} Morton</li>`).join('')}</ul></div>`;
+  }
+
+  screen.innerHTML = `
+    <header class="rankings-header fade-in">
+      <div class="kitten-logo" style="width:70px;height:60px;margin:0 auto 10px;">${kittenFaceSvg('#f4a5c0', '#f5a0a0')}</div>
+      <h2>Rankings</h2>
+      <p class="sub">${state.totalMatches} comparisons · ${seen.length} of ${NAMES.length - elim.length} active names ranked</p>
+    </header>
+
+    <div class="ranking-card fade-in">
+      ${listHtml}
+      ${extraHtml}
+    </div>
+
+    <div class="action-row fade-in" style="margin-top: 24px;">
+      <button class="btn cool" onclick="returnToRanking()">↩ Back to ranking</button>
+      <button class="btn mint" onclick="exportToClipboard()">⎘ Export</button>
+      <button class="btn danger" onclick="openResetModal()">Reset</button>
+    </div>`;
+}
+
+// Init
+loadState();
+ensureCurrentPair();
+render();
+
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('modal').classList.contains('show')) {
+    if (e.key === 'Escape') closeModal();
+    return;
+  }
+  if (view === 'match' && state.currentPair) {
+    if (e.key === '1' || e.key === 'ArrowLeft') pick(0);
+    else if (e.key === '2' || e.key === 'ArrowRight') pick(1);
+    else if (e.key.toLowerCase() === 's') skip();
+    else if (e.key.toLowerCase() === 'r') showRankings();
+  } else if (view === 'rankings') {
+    if (e.key === 'Escape' || e.key.toLowerCase() === 'r') returnToRanking();
+  }
+});
+</script>
+</body>
+</html>
